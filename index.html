@@ -51,8 +51,9 @@
   /* cover-fit variant for the 16:9 scenes so they fill edge to edge */
   .slide.cover .pic{width:100%; height:100%; max-width:none; max-height:none; object-fit:cover;}
 
-  /* finale: the "let's open presents!" sign snaps in on the record scratch, then
-     jolts with an impatient zoom-pulse + shake -- "enough of this, let's get going" */
+  /* finale: the "let's open presents!" sign snaps in on the record scratch and
+     shakes impatiently for just that beat -- "enough of this, let's get going" --
+     then settles into a slow, subtle push toward the sign for the rest of the scene */
   .slide.snap{transition:opacity .28s ease;}
   .slide .pic.jostle{animation:jostle .42s ease-in-out infinite;}
   @keyframes jostle{
@@ -63,6 +64,12 @@
     57%{ transform:scale(1.05) translate(6px,6px) rotate(.6deg); }
     71%{ transform:scale(1.13) translate(-5px,6px) rotate(-.5deg); }
     85%{ transform:scale(1.07) translate(6px,-5px) rotate(.4deg); }
+  }
+  /* slow Ken Burns push toward the sign after the shake -- gentle, never fills the frame */
+  .slide .pic.kenburns{animation:kbpresents 5.5s ease-out forwards;}
+  @keyframes kbpresents{
+    from{ transform:scale(1.06); }
+    to{ transform:scale(1.14); }
   }
 
   /* "hand drawing to come" tag on placeholder scenes */
@@ -184,7 +191,7 @@
   var SLIDES = [
     {img:"card.png",            cap:"",                                  cue:0,    fit:"contain"},
     {img:"opening.mp4",         cap:"",                                  cue:5.5,  fit:"cover", video:true, wipe:true},
-    {img:"scene03-ladder.jpg",  cap:"Hanging the lights",                cue:13, fit:"cover", placeholder:true},
+    {img:"scene03-ladder.mp4",  cap:"Hanging the lights",                cue:13, fit:"cover", video:true},
     {img:"scene04-snowball.mp4",cap:"The snowball fight",                cue:23, fit:"cover", video:true},
     {img:"scene05-puddle.mp4",  cap:"&hellip;the snowman didn&rsquo;t make it", cue:34, fit:"cover", video:true},
     {img:"scene06-livingroom.jpg",cap:"Christmas morning",               cue:44, fit:"cover", placeholder:true},
@@ -312,11 +319,18 @@
     song.pause();                    // ...which drops out under it on the same beat -- no gap
     bar.style.width = '100%';
     pauseBtn.style.display = 'none';
-    // the sign snaps in on the scratch, then jolts -- "enough of this, let's open presents!"
+    // the sign snaps in on the scratch, shakes briefly, then slowly pushes in -- "enough of this, let's open presents!"
     nodes[PRESENTS].classList.add('snap');
     showSlide(PRESENTS);             // "let's open presents!", landed on the scratch
-    var pPic = nodes[PRESENTS].querySelector('.pic'); if(pPic) pPic.classList.add('jostle');
-    // hold the jolting sign a good beat, then a slow cross-fade to the closing card
+    var pPic = nodes[PRESENTS].querySelector('.pic');
+    if(pPic){
+      pPic.classList.add('jostle');                // a short, impatient shake -- just during the scratch
+      setTimeout(function(){                        // then settle into a slow, subtle push toward the sign
+        pPic.classList.remove('jostle');
+        pPic.classList.add('kenburns');
+      }, 1300);
+    }
+    // hold the sign a good beat, then a slow cross-fade to the closing card
     setTimeout(function(){ capEl.classList.remove('show'); endO.classList.add('show'); }, 6800);
   }
 
@@ -334,7 +348,7 @@
     finished=false;
     pauseBtn.style.display='flex';
     // clear the finale jolt from any previous play
-    var pPic0 = nodes[PRESENTS].querySelector('.pic'); if(pPic0) pPic0.classList.remove('jostle');
+    var pPic0 = nodes[PRESENTS].querySelector('.pic'); if(pPic0){ pPic0.classList.remove('jostle'); pPic0.classList.remove('kenburns'); }
     nodes[PRESENTS].classList.remove('snap');
     song.currentTime=0;
     var p=song.play();
