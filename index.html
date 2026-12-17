@@ -278,12 +278,7 @@
     current = i;
     hidePlaceholder();   // moving to a real scene clears any gap card
     // if we're (re)showing the card, make sure any leftover wipe-mask is cleared
-    if(i===0){
-      nodes[0].style.webkitMaskImage=''; nodes[0].style.maskImage=''; nodes[0].classList.remove('wiping');
-      // restore the dark fill + vignette the wipe faded out, so a replay's hold shows them again
-      var b0=nodes[0].querySelector('.bg'), s0=nodes[0].querySelector('.shade');
-      [b0,s0].forEach(function(el){ if(el){ el.style.transition='none'; el.style.opacity=''; } });
-    }
+    if(i===0){ nodes[0].style.webkitMaskImage=''; nodes[0].style.maskImage=''; nodes[0].classList.remove('wiping'); }
     nodes.forEach(function(n,k){
       n.classList.toggle('on', k===i);
       var v=n.querySelector('video'); if(v && k!==i) v.pause();
@@ -374,14 +369,6 @@
     if(v){ try{ v.currentTime=0; var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){} }
     // card sits on top and wipes away along a soft diagonal
     cardEl.classList.add('wiping');
-    // the card is letterboxed (contain) over a dark blurred fill + vignette; the
-    // living scene beneath is full-bleed. If that dark surround wiped across the
-    // bright video it would read as a grey band sweeping the frame, so it melts
-    // away with the drawing instead -- only the ink dissolves into the scene.
-    var bgEl=cardEl.querySelector('.bg'), shadeEl=cardEl.querySelector('.shade');
-    [bgEl,shadeEl].forEach(function(el){
-      if(el){ el.style.transition='opacity .45s ease-out'; el.style.opacity='0'; }
-    });
     var SOFT=15, start=null;
     function step(ts){
       if(start===null) start=ts;
