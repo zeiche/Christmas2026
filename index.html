@@ -279,8 +279,14 @@
       var edge = -SOFT + p*(100+2*SOFT);
       var g = 'linear-gradient(135deg, transparent '+(edge-SOFT)+'%, #000 '+(edge+SOFT)+'%)';
       cardEl.style.webkitMaskImage=g; cardEl.style.maskImage=g;
+      // the overlay snowfall belongs to the opening card: it wipes away on the same
+      // diagonal, so the clips (indoors and out) carry their own atmosphere after this
+      cv.style.webkitMaskImage=g; cv.style.maskImage=g;
       if(p<1){ requestAnimationFrame(step); }
-      else { cardEl.classList.remove('on','wiping'); }  // card hidden; mask kept until it's shown again
+      else {
+        cardEl.classList.remove('on','wiping');  // card hidden; mask kept until it's shown again
+        snowOn=false; cx.clearRect(0,0,W,H);     // snowfall is gone for the rest of the show
+      }
     }
     requestAnimationFrame(step);
   }
@@ -315,6 +321,7 @@
     // prime the scratch sample on this gesture so it can fire later on its own
     try{ scratchEl.play().then(function(){scratchEl.pause();scratchEl.currentTime=0;}).catch(function(){}); }catch(e){}
     cancelAnimationFrame(raf); tick();
+    cv.style.webkitMaskImage=''; cv.style.maskImage='';  // fresh snowfall over the card each play
     startSnow();
   }
 
