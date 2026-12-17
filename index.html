@@ -167,16 +167,16 @@
   // placeholder:true marks a scene still awaiting Tim's hand drawing.
   var SLIDES = [
     {img:"card.png",            cap:"",                                  cue:0,  fit:"contain"},
-    {img:"opening.mp4",         cap:"",                                  cue:8,  fit:"cover", video:true},
-    {img:"scene03-ladder.jpg",  cap:"Hanging the lights",                cue:16, fit:"cover", placeholder:true},
-    {img:"scene04-snowball.jpg",cap:"The snowball fight",                cue:25, fit:"cover"},
-    {img:"scene05-puddle.jpg",  cap:"&hellip;the snowman didn&rsquo;t make it", cue:34, fit:"cover"},
-    {img:"scene06-livingroom.jpg",cap:"Christmas morning",               cue:43, fit:"cover", placeholder:true},
-    {img:"scene07-mess.jpg",    cap:"After the presents",                cue:52, fit:"cover"},
-    {img:"scene08-batteries.jpg",cap:"Batteries not included",           cue:61, fit:"cover"},
-    {img:"scene09-diner.jpg",   cap:"The dining room diner",             cue:70, fit:"cover"},
-    {img:"scene10-santa.jpg",   cap:"And of course &mdash; Santa",       cue:79, fit:"cover"},
-    {img:"scene11-presents.jpg",cap:"Forget this &mdash; let&rsquo;s open presents!", cue:88, fit:"cover"}
+    {img:"opening.mp4",         cap:"",                                  cue:9,  fit:"cover", video:true},
+    {img:"scene03-ladder.jpg",  cap:"Hanging the lights",                cue:18, fit:"cover", placeholder:true},
+    {img:"scene04-snowball.mp4",cap:"The snowball fight",                cue:28, fit:"cover", video:true},
+    {img:"scene05-puddle.mp4",  cap:"&hellip;the snowman didn&rsquo;t make it", cue:38, fit:"cover", video:true},
+    {img:"scene06-livingroom.jpg",cap:"Christmas morning",               cue:48, fit:"cover", placeholder:true},
+    {img:"scene07-mess.mp4",    cap:"After the presents",                cue:58, fit:"cover", video:true},
+    {img:"scene08-batteries.mp4",cap:"Batteries not included",           cue:68, fit:"cover", video:true},
+    {img:"scene09-diner.mp4",   cap:"The dining room diner",             cue:78, fit:"cover", video:true},
+    {img:"scene10-santa.mp4",   cap:"And of course &mdash; Santa",       cue:87, fit:"cover", video:true},
+    {img:"scene11-presents.mp4",cap:"Forget this &mdash; let&rsquo;s open presents!", cue:999, fit:"cover", video:true}
   ];
 
   var stage = document.getElementById('stage');
@@ -239,14 +239,32 @@
   }
 
   // ---- drive slides + progress from the audio clock ----
+  // The music runs to its last harp sting (~96s); then the record scratch yanks
+  // it silent and the finale sign lands on the scratch. SCRATCH_T is tunable.
+  var SCRATCH_T = 96.4;
+  var PRESENTS  = SLIDES.length - 1;   // the "let's open presents!" sign
+  var finished  = false;
   var raf;
   function tick(){
-    var t = song.currentTime, dur = song.duration||99.84;
-    bar.style.width = (100*t/dur).toFixed(2)+'%';
+    var t = song.currentTime;
+    if(!finished && t >= SCRATCH_T){ finale(); return; }
+    bar.style.width = (100*Math.min(t, SCRATCH_T)/SCRATCH_T).toFixed(2)+'%';
     var idx=0;
-    for(var k=0;k<SLIDES.length;k++){ if(t>=SLIDES[k].cue) idx=k; }
+    for(var k=0;k<SLIDES.length;k++){ if(k!==PRESENTS && t>=SLIDES[k].cue) idx=k; }
     showSlide(idx);
     raf = requestAnimationFrame(tick);
+  }
+  function finale(){
+    if(finished) return;
+    finished = true;
+    cancelAnimationFrame(raf);
+    song.pause();                    // the needle-yank cuts the music dead
+    bar.style.width = '100%';
+    pauseBtn.style.display = 'none';
+    showSlide(PRESENTS);             // "let's open presents!", landed on the scratch
+    scratch();
+    // then silence, and the closing card
+    setTimeout(function(){ capEl.classList.remove('show'); endO.classList.add('show'); }, 4200);
   }
 
   // ---- record scratch: a sample Tim supplied, the comedic button on the
@@ -260,6 +278,7 @@
   function begin(){
     startO.classList.add('hidden');
     endO.classList.remove('show');
+    finished=false;
     pauseBtn.style.display='flex';
     song.currentTime=0;
     var p=song.play();
@@ -278,14 +297,8 @@
     else{ song.pause(); paused=true; pauseBtn.querySelector('svg').innerHTML='<path d="M8 5v14l11-7z"/>'; }
   });
 
-  song.addEventListener('ended', function(){
-    cancelAnimationFrame(raf);
-    bar.style.width='100%';
-    pauseBtn.style.display='none';
-    // let the final harp sting ring a touch, then the needle-yank on the sign
-    setTimeout(scratch, 320);
-    setTimeout(function(){ capEl.classList.remove('show'); endO.classList.add('show'); }, 1500);
-  });
+  // safety: if the track ever reaches its natural end before SCRATCH_T, still finish cleanly
+  song.addEventListener('ended', function(){ finale(); });
 
   // ---- snow ----
   var cv=document.getElementById('snow'), cx=cv.getContext('2d'), flakes=[], snowOn=false, W,H;
