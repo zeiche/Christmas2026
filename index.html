@@ -155,6 +155,15 @@
 
   .hidden{opacity:0 !important; visibility:hidden !important; pointer-events:none;}
 
+  /* ---- fade-to-black curtain ----
+     Both Play and Play again open the same way: the current view (the title card,
+     or the last scene from a finished run) fades down to black, everything is
+     re-cued out of sight, then the opening card fades up from black with the
+     music. Sits above every overlay; invisible and click-through when idle. */
+  #fade{position:absolute; inset:0; z-index:40; background:#000;
+    opacity:0; pointer-events:none; transition:opacity .9s ease;}
+  #fade.on{opacity:1;}
+
   /* small pause control, appears during playback */
   #pause{position:absolute; top:max(18px,env(safe-area-inset-top)); right:18px; z-index:9;
     width:42px; height:42px; border-radius:50%; border:1px solid rgba(255,255,255,.18);
@@ -186,6 +195,8 @@
     <div class="luv">Luv, Tim</div>
     <button class="replay" id="replayBtn">Play again</button>
   </div>
+
+  <div id="fade"></div>
 </div>
 
 <audio id="song" src="merry-christmas-2026.mp3" preload="auto" playsinline></audio>
@@ -221,6 +232,7 @@
   var startO= document.getElementById('start');
   var endO  = document.getElementById('end');
   var pauseBtn = document.getElementById('pause');
+  var fadeEl   = document.getElementById('fade');
 
   // Build slide DOM
   var nodes = SLIDES.map(function(s,i){
@@ -431,24 +443,62 @@
   }
 
   // ---- lifecycle ----
+  // Both Play and Play again open the same way: fade whatever is on screen (the
+  // title card, or the last scene of a finished run) down to black, re-cue the
+  // whole presentation out of sight, then fade up from black on the opening card
+  // with the music. The down-fade is a touch quicker than the up-fade so the show
+  // arrives gently.
+  var FADE_DOWN = 700;   // ms, current view -> black
+  var FADE_UP   = 1100;  // ms, black -> opening card + music
+
   function begin(){
+    // Unlock audio on THIS click gesture: start the song muted now and open the
+    // Web Audio context, so it can be unmuted (and the scratch fired) later with
+    // no further gesture -- iPad allows unmuting a gesture-started element.
+    initScratch();
+    try{ song.muted=true; song.currentTime=0; var p0=song.play(); if(p0&&p0.catch) p0.catch(function(){}); }catch(e){}
+    // fade the current view down to black
+    fadeEl.style.transitionDuration = (FADE_DOWN/1000)+'s';
+    fadeEl.classList.add('on');
+    setTimeout(openFromBlack, FADE_DOWN);
+  }
+
+  function openFromBlack(){
+    // --- fully black here: re-cue everything where no one can see the reset ---
+    // Snap every bit of text OFF instantly while the screen is black. These each
+    // carry a slow opacity fade (the end card's is 3s), which would otherwise keep
+    // ghosting -- "Merry Christmas", the title, a caption -- over the opening card
+    // after the 1.1s curtain has already lifted. Kill the transition for the swap,
+    // then restore it so later fades behave normally.
+    startO.style.transition='none'; endO.style.transition='none'; capT.style.transition='none';
     startO.classList.add('hidden');
     endO.classList.remove('show');
-    finished=false;
-    pauseBtn.style.display='flex';
+    capEl.classList.remove('show');
+    void stage.offsetWidth;
+    startO.style.transition=''; endO.style.transition=''; capT.style.transition='';
+    finished = false; paused = false;
+    pauseBtn.style.display = 'flex';
+    pauseBtn.querySelector('svg').innerHTML =
+      '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>';
     // clear the finale jolt from any previous play
-    var pPic0 = nodes[PRESENTS].querySelector('.pic'); if(pPic0){ pPic0.classList.remove('jostle'); pPic0.classList.remove('kenburns'); }
+    var pPic0 = nodes[PRESENTS].querySelector('.pic');
+    if(pPic0){ pPic0.classList.remove('jostle','kenburns'); }
     nodes[PRESENTS].classList.remove('snap');
     clearStill(); hidePlaceholder();
-    current = -1; showSlide(0);          // start on the card; tick wipes to the montage at the sting
-    song.currentTime=0;
-    var p=song.play();
-    // open/resume Web Audio and decode the scratch now, on this gesture, so it
-    // fires with consistent latency when the finale comes
-    initScratch();
+    // snap straight to the opening card -- no cross-fade (it's hidden behind black)
+    nodes.forEach(function(n){ n.style.transition='none'; });
+    current = -1; showSlide(0);
+    void stage.offsetWidth;
+    nodes.forEach(function(n){ n.style.transition=''; });
+    // fresh snowfall over the card each play
+    cv.style.webkitMaskImage=''; cv.style.maskImage='';
+    snowOn = false; startSnow();
+    // music from the top, with sound, as we come up from black
+    try{ song.currentTime=0; song.muted=false; }catch(e){}
     cancelAnimationFrame(raf); tick();
-    cv.style.webkitMaskImage=''; cv.style.maskImage='';  // fresh snowfall over the card each play
-    startSnow();
+    // ...and fade up from black: the card and the music arrive together
+    fadeEl.style.transitionDuration = (FADE_UP/1000)+'s';
+    requestAnimationFrame(function(){ fadeEl.classList.remove('on'); });
   }
 
   document.getElementById('playBtn').addEventListener('click', begin);
