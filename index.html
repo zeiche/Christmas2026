@@ -25,6 +25,8 @@
     will-change:opacity;
   }
   .slide.on{opacity:1;}
+  /* the hand-drawn card rides above the video while it wipes away to reveal it */
+  .slide.wiping{z-index:4; opacity:1;}
   .slide .bg{
     position:absolute; inset:-8%;
     background-size:cover; background-position:center;
@@ -166,16 +168,16 @@
   // on a blurred fill (keeps the whole hand-drawn card and the square sketches intact).
   // placeholder:true marks a scene still awaiting Tim's hand drawing.
   var SLIDES = [
-    {img:"card.png",            cap:"",                                  cue:0,  fit:"contain"},
-    {img:"opening.mp4",         cap:"",                                  cue:9,  fit:"cover", video:true},
-    {img:"scene03-ladder.jpg",  cap:"Hanging the lights",                cue:18, fit:"cover", placeholder:true},
-    {img:"scene04-snowball.mp4",cap:"The snowball fight",                cue:28, fit:"cover", video:true},
-    {img:"scene05-puddle.mp4",  cap:"&hellip;the snowman didn&rsquo;t make it", cue:38, fit:"cover", video:true},
-    {img:"scene06-livingroom.jpg",cap:"Christmas morning",               cue:48, fit:"cover", placeholder:true},
-    {img:"scene07-mess.mp4",    cap:"After the presents",                cue:58, fit:"cover", video:true},
-    {img:"scene08-batteries.mp4",cap:"Batteries not included",           cue:68, fit:"cover", video:true},
-    {img:"scene09-diner.mp4",   cap:"The dining room diner",             cue:78, fit:"cover", video:true},
-    {img:"scene10-santa.mp4",   cap:"And of course &mdash; Santa",       cue:87, fit:"cover", video:true},
+    {img:"card.png",            cap:"",                                  cue:0,    fit:"contain"},
+    {img:"opening.mp4",         cap:"",                                  cue:2.8,  fit:"cover", video:true, wipe:true},
+    {img:"scene03-ladder.jpg",  cap:"Hanging the lights",                cue:13, fit:"cover", placeholder:true},
+    {img:"scene04-snowball.mp4",cap:"The snowball fight",                cue:23, fit:"cover", video:true},
+    {img:"scene05-puddle.mp4",  cap:"&hellip;the snowman didn&rsquo;t make it", cue:34, fit:"cover", video:true},
+    {img:"scene06-livingroom.jpg",cap:"Christmas morning",               cue:44, fit:"cover", placeholder:true},
+    {img:"scene07-mess.mp4",    cap:"After the presents",                cue:55, fit:"cover", video:true},
+    {img:"scene08-batteries.mp4",cap:"Batteries not included",           cue:65, fit:"cover", video:true},
+    {img:"scene09-diner.mp4",   cap:"The dining room diner",             cue:76, fit:"cover", video:true},
+    {img:"scene10-santa.mp4",   cap:"And of course &mdash; Santa",       cue:86, fit:"cover", video:true},
     {img:"scene11-presents.mp4",cap:"Forget this &mdash; let&rsquo;s open presents!", cue:999, fit:"cover", video:true}
   ];
 
@@ -219,6 +221,8 @@
   function showSlide(i){
     if(i===current) return;
     current = i;
+    // if we're (re)showing the card, make sure any leftover wipe-mask is cleared
+    if(i===0){ nodes[0].style.webkitMaskImage=''; nodes[0].style.maskImage=''; nodes[0].classList.remove('wiping'); }
     nodes.forEach(function(n,k){
       n.classList.toggle('on', k===i);
       var v=n.querySelector('video'); if(v && k!==i) v.pause();
@@ -251,8 +255,34 @@
     bar.style.width = (100*Math.min(t, SCRATCH_T)/SCRATCH_T).toFixed(2)+'%';
     var idx=0;
     for(var k=0;k<SLIDES.length;k++){ if(k!==PRESENTS && t>=SLIDES[k].cue) idx=k; }
-    showSlide(idx);
+    if(idx===1 && current===0 && SLIDES[1].wipe) wipeCardToVideo();
+    else showSlide(idx);
     raf = requestAnimationFrame(tick);
+  }
+
+  // ---- the hand-drawn card wipes diagonally (very soft edges) to the animated
+  //      version, timed to the first harp sting (SLIDES[1].cue) ----
+  var WIPE_DUR = 1500; // ms
+  function wipeCardToVideo(){
+    current = 1;
+    var cardEl = nodes[0], vidEl = nodes[1], v = vidEl.querySelector('video');
+    // reveal the animation beneath instantly (no cross-fade), and play it
+    vidEl.style.transition='none'; vidEl.classList.add('on');
+    void vidEl.offsetWidth; vidEl.style.transition='';
+    if(v){ try{ v.currentTime=0; var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){} }
+    // card sits on top and wipes away along a soft diagonal
+    cardEl.classList.add('wiping');
+    var SOFT=15, start=null;
+    function step(ts){
+      if(start===null) start=ts;
+      var p = Math.min(1,(ts-start)/WIPE_DUR);
+      var edge = -SOFT + p*(100+2*SOFT);
+      var g = 'linear-gradient(135deg, transparent '+(edge-SOFT)+'%, #000 '+(edge+SOFT)+'%)';
+      cardEl.style.webkitMaskImage=g; cardEl.style.maskImage=g;
+      if(p<1){ requestAnimationFrame(step); }
+      else { cardEl.classList.remove('on','wiping'); }  // card hidden; mask kept until it's shown again
+    }
+    requestAnimationFrame(step);
   }
   function finale(){
     if(finished) return;
