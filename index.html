@@ -302,16 +302,26 @@
   }
 
   var current = -1;
+  var outPauseTimer = null;   // pauses the outgoing clip once it has faded off
   function showSlide(i, holdMs, inDelay){
     if(i===current) return;
+    var prev = current;
     current = i;
     hidePlaceholder();   // moving to a real scene clears any gap card
     // if we're (re)showing the card, make sure any leftover wipe-mask is cleared
     if(i===0){ nodes[0].style.webkitMaskImage=''; nodes[0].style.maskImage=''; nodes[0].classList.remove('wiping'); }
+    // Stop every video but the incoming one -- EXCEPT the outgoing scene, which
+    // keeps running through its SLIDE_XFADE fade-out so a moving picture dissolves
+    // away instead of a frozen last frame. It is paused once it is fully off screen.
+    if(outPauseTimer){ clearTimeout(outPauseTimer); outPauseTimer=null; }
     nodes.forEach(function(n,k){
       n.classList.toggle('on', k===i);
-      var v=n.querySelector('video'); if(v && k!==i) v.pause();
+      var v=n.querySelector('video'); if(v && k!==i && k!==prev) v.pause();
     });
+    var outV = (prev>=0 && prev!==i) ? nodes[prev].querySelector('video') : null;
+    if(outV) outPauseTimer = setTimeout(function(){
+      outPauseTimer=null; try{ outV.pause(); }catch(e){}
+    }, SLIDE_XFADE);
     var pic = nodes[i].querySelector('.pic');
     if(pic.tagName==='VIDEO'){
       pic.currentTime=0; var pr=pic.play(); if(pr&&pr.catch) pr.catch(function(){});
@@ -325,9 +335,10 @@
 
   // ---- the finished scenes play as ONE seamless, crossfaded montage ----
   // The card holds, then wipes to the opening on the first harp sting. From there
-  // the finished clips run back to back: each plays once (no loop) and, when it
-  // ends, cross-dissolves into the next -- so there are no frozen frames and no
-  // placeholder between finished scenes. After the LAST finished scene, a single
+  // the finished clips run back to back: each plays once (no loop) and, a beat
+  // before it ends, begins cross-dissolving into the next WHILE still playing --
+  // so a moving picture fades out, never a frozen last frame, and no placeholder
+  // falls between finished scenes. After the LAST finished scene, a single
   // placeholder card holds (the stretch still to fill) until Santa's cue; then
   // Santa plays, and the record scratch at 1:29 brings the finale.
   var SCRATCH_T = 89;                   // the last harp sting ends at 1:29; tunable
@@ -345,7 +356,28 @@
   // 'ended' (iOS, around the gesture-unlock seek) from firing it at the open
   var FINALE_FLOOR_MS = 8000;
 
-  function clearStill(){ if(stillTimer){ clearTimeout(stillTimer); stillTimer=null; } }
+  var earlyAdv = null;   // {v, fn}: a timeupdate watcher arming the next dissolve
+  function clearEarly(){
+    if(earlyAdv){ earlyAdv.v.removeEventListener('timeupdate', earlyAdv.fn); earlyAdv=null; }
+  }
+  // Begin the cross-dissolve to the next clip while THIS clip is still playing its
+  // final SLIDE_XFADE, so the outgoing picture is in motion as it fades -- no frozen
+  // last frame between scenes. The clip's own 'ended' stays as the fallback (duration
+  // unknown, or the point missed) and as the trigger for the LAST montage scene,
+  // whose freeze is hidden under the placeholder card anyway.
+  function armEarlyAdvance(i, v){
+    clearEarly();
+    if(!v) return;
+    var lead = SLIDE_XFADE/1000;              // seconds of overlap before the end
+    var fn = function(){
+      var d = v.duration;
+      if(!isFinite(d) || d<=lead) return;     // too short to pre-empt: let it 'ended'
+      if(v.currentTime >= d - lead){ clearEarly(); advanceMontage(i); }
+    };
+    earlyAdv = {v:v, fn:fn};
+    v.addEventListener('timeupdate', fn);
+  }
+  function clearStill(){ clearEarly(); if(stillTimer){ clearTimeout(stillTimer); stillTimer=null; } }
   function showMontage(i){
     clearStill();
     // how long this scene sits on screen, so its caption can clear before the cut:
@@ -359,9 +391,12 @@
       hold = STILL_HOLD;
     }
     showSlide(i, hold);
-    // a still (no clip 'ended' to advance it) holds a beat, then moves on
+    // a still (no clip 'ended' to advance it) holds a beat, then moves on;
+    // a clip that is not the last one begins its dissolve a beat before it ends
     if(i>=1 && i<=MONTAGE_LAST && !SLIDES[i].video){
       stillTimer = setTimeout(function(){ advanceMontage(i); }, STILL_HOLD);
+    } else if(i>=1 && i<MONTAGE_LAST && SLIDES[i].video){
+      armEarlyAdvance(i, nodes[i].querySelector('video'));
     }
   }
   function advanceMontage(k){
@@ -405,6 +440,7 @@
     vidEl.style.transition='none'; vidEl.classList.add('on');
     void vidEl.offsetWidth; vidEl.style.transition='';
     if(v){ try{ v.currentTime=0; var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){} }
+    armEarlyAdvance(1, v);   // opening dissolves into scene 2 a beat before it ends
     // card sits on top and wipes away along a soft diagonal
     cardEl.classList.add('wiping');
     var SOFT=15, start=null;
