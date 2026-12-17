@@ -41,7 +41,7 @@
     box-shadow:0 30px 80px rgba(0,0,0,.6);
   }
   /* Ken Burns runs only on the active slide */
-  .slide.on .pic{animation:ken 11s ease-out forwards;}
+  .slide.on img.pic{animation:ken 11s ease-out forwards;}
   @keyframes ken{
     from{transform:scale(1.015);}
     to{transform:scale(1.075);}
@@ -167,7 +167,7 @@
   // placeholder:true marks a scene still awaiting Tim's hand drawing.
   var SLIDES = [
     {img:"card.png",            cap:"",                                  cue:0,  fit:"contain"},
-    {img:"scene.jpg",           cap:"",                                  cue:8,  fit:"cover"},
+    {img:"opening.mp4",         cap:"",                                  cue:8,  fit:"cover", video:true},
     {img:"scene03-ladder.jpg",  cap:"Hanging the lights",                cue:16, fit:"cover", placeholder:true},
     {img:"scene04-snowball.jpg",cap:"The snowball fight",                cue:25, fit:"cover"},
     {img:"scene05-puddle.jpg",  cap:"&hellip;the snowman didn&rsquo;t make it", cue:34, fit:"cover"},
@@ -192,10 +192,20 @@
   var nodes = SLIDES.map(function(s){
     var d = document.createElement('div');
     d.className = 'slide' + (s.fit==='cover' ? ' cover' : '');
-    var bg = document.createElement('div'); bg.className='bg'; bg.style.backgroundImage='url("'+s.img+'")';
     var shade = document.createElement('div'); shade.className='shade';
-    var img = document.createElement('img'); img.className='pic'; img.src=s.img; img.alt='';
-    d.appendChild(bg); d.appendChild(shade); d.appendChild(img);
+    var media;
+    if(s.video){
+      media = document.createElement('video');
+      media.className='pic'; media.src=s.img;
+      media.muted=true; media.loop=true; media.playsInline=true;
+      media.setAttribute('playsinline',''); media.setAttribute('webkit-playsinline','');
+      media.preload='auto';
+      d.appendChild(shade); d.appendChild(media);
+    } else {
+      var bg = document.createElement('div'); bg.className='bg'; bg.style.backgroundImage='url("'+s.img+'")';
+      media = document.createElement('img'); media.className='pic'; media.src=s.img; media.alt='';
+      d.appendChild(bg); d.appendChild(shade); d.appendChild(media);
+    }
     if(s.placeholder){
       var tg=document.createElement('div'); tg.className='tag';
       tg.innerHTML='&#9998; Tim&rsquo;s drawing to come';
@@ -209,10 +219,17 @@
   function showSlide(i){
     if(i===current) return;
     current = i;
-    nodes.forEach(function(n,k){ n.classList.toggle('on', k===i); });
-    // restart Ken Burns
+    nodes.forEach(function(n,k){
+      n.classList.toggle('on', k===i);
+      var v=n.querySelector('video'); if(v && k!==i) v.pause();
+    });
     var pic = nodes[i].querySelector('.pic');
-    pic.style.animation='none'; void pic.offsetWidth; pic.style.animation='';
+    if(pic.tagName==='VIDEO'){
+      pic.currentTime=0; var pr=pic.play(); if(pr&&pr.catch) pr.catch(function(){});
+    } else {
+      // restart Ken Burns
+      pic.style.animation='none'; void pic.offsetWidth; pic.style.animation='';
+    }
     // caption
     var txt = SLIDES[i].cap;
     capEl.classList.remove('show');
@@ -298,7 +315,7 @@
   }
 
   // Preload scene images so cross-dissolves are clean
-  SLIDES.forEach(function(s){ var im=new Image(); im.src=s.img; });
+  SLIDES.forEach(function(s){ if(!s.video){ var im=new Image(); im.src=s.img; } });
 })();
 </script>
 </body>
