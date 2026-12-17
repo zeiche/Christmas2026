@@ -103,7 +103,7 @@
     font-size:clamp(26px,5.2vw,62px); line-height:1.05; font-weight:600;
     text-shadow:0 3px 24px rgba(0,0,0,.7);
     opacity:0; transform:translateY(14px);
-    transition:opacity 1s ease .4s, transform 1.2s ease .4s;
+    transition:opacity 1s ease, transform 1.2s ease;
   }
   #cap.show .t{opacity:1; transform:none;}
 
@@ -272,8 +272,35 @@
   phEl.appendChild(phBg); phEl.appendChild(phDur); stage.appendChild(phEl);
   function hidePlaceholder(){ phEl.classList.remove('on'); }
 
+  // ---- caption lower third ----
+  // The lower-third text fades IN only after the scene's crossfade has finished
+  // arriving, and fades OUT before the scene starts crossfading away -- so the
+  // words never drift against a dissolving picture. SLIDE_XFADE matches the
+  // .slide opacity transition; CAP_FADE matches #cap .t. When a scene's on-screen
+  // time is known (a clip's duration, a still's hold, the sign's beat) the text is
+  // pulled a CAP_FADE early; a scene too short to seat the text between the two
+  // fades just carries it to the next cut (which clears it anyway).
+  var SLIDE_XFADE = 1600;   // ms, .slide { transition:opacity 1.6s }
+  var CAP_FADE    = 1000;   // ms, #cap .t opacity fade
+  var capTimers   = [];
+  function clearCapTimers(){ capTimers.forEach(clearTimeout); capTimers=[]; }
+  function setCaption(txt, holdMs, inDelay){
+    clearCapTimers();
+    capEl.classList.remove('show');
+    if(!txt) return;
+    inDelay = inDelay || SLIDE_XFADE;
+    capTimers.push(setTimeout(function(){
+      capT.innerHTML = txt; capEl.classList.add('show');
+    }, inDelay));
+    if(holdMs && isFinite(holdMs)){
+      var outAt = holdMs - CAP_FADE;
+      if(outAt > inDelay + CAP_FADE)
+        capTimers.push(setTimeout(function(){ capEl.classList.remove('show'); }, outAt));
+    }
+  }
+
   var current = -1;
-  function showSlide(i){
+  function showSlide(i, holdMs, inDelay){
     if(i===current) return;
     current = i;
     hidePlaceholder();   // moving to a real scene clears any gap card
@@ -290,12 +317,8 @@
       // restart Ken Burns
       pic.style.animation='none'; void pic.offsetWidth; pic.style.animation='';
     }
-    // caption
-    var txt = SLIDES[i].cap;
-    capEl.classList.remove('show');
-    if(txt){
-      setTimeout(function(){ capT.innerHTML=txt; capEl.classList.add('show'); }, 500);
-    }
+    // caption: fade in after the crossfade arrives, out before the next one begins
+    setCaption(SLIDES[i].cap, holdMs, inDelay);
   }
 
   // ---- the finished scenes play as ONE seamless, crossfaded montage ----
@@ -310,6 +333,8 @@
   var SANTA     = PRESENTS - 1;         // Santa, on the far side of the placeholder
   var MONTAGE_LAST = SANTA - 1;         // last finished scene; the montage runs 1..MONTAGE_LAST
   var STILL_HOLD = 5000;                // ms a still scene holds in the montage before advancing
+  var SIGN_HOLD  = 6800;                // ms the finale sign holds before the closing card
+  var SNAP       = 280;                 // ms, .slide.snap transition -- the sign's hard cut in
   var stillTimer = null;
   var finished  = false;
   var raf;
@@ -321,7 +346,17 @@
   function clearStill(){ if(stillTimer){ clearTimeout(stillTimer); stillTimer=null; } }
   function showMontage(i){
     clearStill();
-    showSlide(i);
+    // how long this scene sits on screen, so its caption can clear before the cut:
+    // a clip runs for its own duration, a still holds STILL_HOLD
+    var hold;
+    if(SLIDES[i].video){
+      var v = nodes[i].querySelector('video');
+      var d = v && v.duration;
+      hold = (isFinite(d) && d>0) ? d*1000 : undefined;
+    } else {
+      hold = STILL_HOLD;
+    }
+    showSlide(i, hold);
     // a still (no clip 'ended' to advance it) holds a beat, then moves on
     if(i>=1 && i<=MONTAGE_LAST && !SLIDES[i].video){
       stillTimer = setTimeout(function(){ advanceMontage(i); }, STILL_HOLD);
@@ -341,7 +376,7 @@
     clearStill();
     var gap = SLIDES[SANTA].cue - song.currentTime;
     phDur.textContent = (gap>0.5 ? '\u2248 '+Math.round(gap)+' s to fill' : '');
-    capEl.classList.remove('show');
+    clearCapTimers(); capEl.classList.remove('show');
     phEl.classList.add('on');                       // crossfades in over the last scene
   }
 
@@ -352,7 +387,8 @@
     if(current===0){
       if(t >= SLIDES[1].cue && SLIDES[1].wipe) wipeCardToVideo();  // card -> opening; montage begins
     } else if(t >= SLIDES[SANTA].cue && current < SANTA){
-      clearStill(); showSlide(SANTA);               // reached Santa's cue: crossfade off the placeholder
+      clearStill();
+      showSlide(SANTA, (SCRATCH_T - t)*1000);        // reached Santa's cue: crossfade off the placeholder
     }
     raf = requestAnimationFrame(tick);
   }
@@ -401,7 +437,7 @@
     pauseBtn.style.display = 'none';
     // the sign snaps in on the scratch, shakes briefly, then slowly pushes in -- "enough of this, let's open presents!"
     nodes[PRESENTS].classList.add('snap');
-    showSlide(PRESENTS);             // "let's open presents!", landed on the scratch
+    showSlide(PRESENTS, SIGN_HOLD, SNAP);  // "let's open presents!", landed on the scratch
     var pPic = nodes[PRESENTS].querySelector('.pic');
     if(pPic){
       pPic.classList.add('jostle');                // a short, impatient shake -- just during the scratch
@@ -411,7 +447,7 @@
       }, 1300);
     }
     // hold the sign a good beat, then a slow cross-fade to the closing card
-    setTimeout(function(){ capEl.classList.remove('show'); endO.classList.add('show'); }, 6800);
+    setTimeout(function(){ capEl.classList.remove('show'); endO.classList.add('show'); }, SIGN_HOLD);
   }
 
   // ---- record scratch: zeiche's own freesound sample, the comedic button on the
