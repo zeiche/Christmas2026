@@ -72,6 +72,17 @@
     to{ transform:scale(1.14); }
   }
 
+  /* ---- gap placeholder ----
+     Clips run ONCE (no loop) and are ~5s, but each scene slot is longer, so a
+     clip ends before the next cue. That leftover time is marked with this
+     placeholder card so we can see every gap and decide how many scenes to add. */
+  #ph{position:absolute; inset:0; opacity:0; transition:opacity .9s ease; z-index:3; pointer-events:none;}
+  #ph.on{opacity:1;}
+  #ph .pbg{position:absolute; inset:0; background:url("placeholder.jpg") center/cover;}
+  #ph .pdur{position:absolute; left:0; right:0; bottom:15vh; text-align:center;
+    font-family:ui-sans-serif,system-ui,sans-serif; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--gold); font-size:clamp(13px,1.8vw,18px); opacity:.85;}
+
   /* "hand drawing to come" tag on placeholder scenes */
   .tag{
     position:absolute; left:18px; top:max(18px,env(safe-area-inset-top));
@@ -197,7 +208,7 @@
     {img:"scene06-livingroom.jpg",cap:"Christmas morning",               cue:44, fit:"cover", placeholder:true},
     {img:"scene07-mess.mp4",    cap:"After the presents",                cue:55, fit:"cover", video:true},
     {img:"scene08-batteries.mp4",cap:"Batteries not included",           cue:65, fit:"cover", video:true},
-    {img:"scene09-diner.mp4",   cap:"The dining room diner",             cue:76, fit:"cover", video:true},
+    {img:"scene09-diner.mp4",   cap:"The dining room dinner",            cue:76, fit:"cover", video:true},
     {img:"scene10-santa.mp4",   cap:"And of course &mdash; Santa",       cue:86, fit:"cover", video:true},
     {img:"scene11-presents.mp4",cap:"Forget this &mdash; let&rsquo;s open presents!", cue:999, fit:"cover", video:true}
   ];
@@ -212,7 +223,7 @@
   var pauseBtn = document.getElementById('pause');
 
   // Build slide DOM
-  var nodes = SLIDES.map(function(s){
+  var nodes = SLIDES.map(function(s,i){
     var d = document.createElement('div');
     d.className = 'slide' + (s.fit==='cover' ? ' cover' : '');
     var shade = document.createElement('div'); shade.className='shade';
@@ -220,9 +231,12 @@
     if(s.video){
       media = document.createElement('video');
       media.className='pic'; media.src=s.img;
-      media.muted=true; media.loop=true; media.playsInline=true;
+      // clips play ONCE -- no loop. When one ends before the next cue, the gap
+      // placeholder takes over so the dead time is visible (see onEnded below).
+      media.muted=true; media.loop=false; media.playsInline=true;
       media.setAttribute('playsinline',''); media.setAttribute('webkit-playsinline','');
       media.preload='auto';
+      media.addEventListener('ended', function(){ onClipEnded(i); });
       d.appendChild(shade); d.appendChild(media);
     } else {
       var bg = document.createElement('div'); bg.className='bg'; bg.style.backgroundImage='url("'+s.img+'")';
@@ -238,10 +252,19 @@
     return d;
   });
 
+  // ---- the ONE gap placeholder: a single card for the stretch still to be
+  //      filled, shown after the last finished scene and held until Santa ----
+  var phEl = document.createElement('div'); phEl.id='ph';
+  var phBg = document.createElement('div'); phBg.className='pbg';
+  var phDur= document.createElement('div'); phDur.className='pdur';
+  phEl.appendChild(phBg); phEl.appendChild(phDur); stage.appendChild(phEl);
+  function hidePlaceholder(){ phEl.classList.remove('on'); }
+
   var current = -1;
   function showSlide(i){
     if(i===current) return;
     current = i;
+    hidePlaceholder();   // moving to a real scene clears any gap card
     // if we're (re)showing the card, make sure any leftover wipe-mask is cleared
     if(i===0){ nodes[0].style.webkitMaskImage=''; nodes[0].style.maskImage=''; nodes[0].classList.remove('wiping'); }
     nodes.forEach(function(n,k){
@@ -263,21 +286,58 @@
     }
   }
 
-  // ---- drive slides + progress from the audio clock ----
-  // The music's last harp sting ends at 1:29 (89s, timed by ear); then the record
-  // scratch yanks it silent and the finale sign lands on the scratch. SCRATCH_T is tunable.
-  var SCRATCH_T = 89;
-  var PRESENTS  = SLIDES.length - 1;   // the "let's open presents!" sign
+  // ---- the finished scenes play as ONE seamless, crossfaded montage ----
+  // The card holds, then wipes to the opening on the first harp sting. From there
+  // the finished clips run back to back: each plays once (no loop) and, when it
+  // ends, cross-dissolves into the next -- so there are no frozen frames and no
+  // placeholder between finished scenes. After the LAST finished scene, a single
+  // placeholder card holds (the stretch still to fill) until Santa's cue; then
+  // Santa plays, and the record scratch at 1:29 brings the finale.
+  var SCRATCH_T = 89;                   // the last harp sting ends at 1:29; tunable
+  var PRESENTS  = SLIDES.length - 1;    // the "let's open presents!" sign (fired by the scratch)
+  var SANTA     = PRESENTS - 1;         // Santa, on the far side of the placeholder
+  var MONTAGE_LAST = SANTA - 1;         // last finished scene; the montage runs 1..MONTAGE_LAST
+  var STILL_HOLD = 5000;                // ms a still scene holds in the montage before advancing
+  var stillTimer = null;
   var finished  = false;
   var raf;
+
+  function clearStill(){ if(stillTimer){ clearTimeout(stillTimer); stillTimer=null; } }
+  function showMontage(i){
+    clearStill();
+    showSlide(i);
+    // a still (no clip 'ended' to advance it) holds a beat, then moves on
+    if(i>=1 && i<=MONTAGE_LAST && !SLIDES[i].video){
+      stillTimer = setTimeout(function(){ advanceMontage(i); }, STILL_HOLD);
+    }
+  }
+  function advanceMontage(k){
+    if(finished) return;
+    clearStill();
+    if(k < MONTAGE_LAST) showMontage(k+1);          // cross-dissolve to the next finished scene
+    else showPlaceholderBlock();                    // last finished scene done -> the one placeholder
+  }
+  function onClipEnded(k){
+    if(finished || k!==current) return;
+    if(k>=1 && k<=MONTAGE_LAST) advanceMontage(k);  // clip finished -> crossfade onward
+  }
+  function showPlaceholderBlock(){
+    clearStill();
+    var gap = SLIDES[SANTA].cue - song.currentTime;
+    phDur.textContent = (gap>0.5 ? '\u2248 '+Math.round(gap)+' s to fill' : '');
+    capEl.classList.remove('show');
+    phEl.classList.add('on');                       // crossfades in over the last scene
+  }
+
   function tick(){
     var t = song.currentTime;
     if(!finished && t >= SCRATCH_T){ finale(); return; }
     bar.style.width = (100*Math.min(t, SCRATCH_T)/SCRATCH_T).toFixed(2)+'%';
-    var idx=0;
-    for(var k=0;k<SLIDES.length;k++){ if(k!==PRESENTS && t>=SLIDES[k].cue) idx=k; }
-    if(idx===1 && current===0 && SLIDES[1].wipe) wipeCardToVideo();
-    else showSlide(idx);
+    if(current===0){
+      if(t >= SLIDES[1].cue && SLIDES[1].wipe) wipeCardToVideo();  // card -> opening; montage begins
+    } else if(t >= SLIDES[SANTA].cue && current < SANTA){
+      clearStill(); showSlide(SANTA);               // reached Santa's cue: crossfade off the placeholder
+    }
     raf = requestAnimationFrame(tick);
   }
 
@@ -334,10 +394,39 @@
     setTimeout(function(){ capEl.classList.remove('show'); endO.classList.add('show'); }, 6800);
   }
 
-  // ---- record scratch: a sample Tim supplied, the comedic button on the
-  //      finale sign, fired after the final harp sting has rung out ----
+  // ---- record scratch: zeiche's own freesound sample, the comedic button on the
+  //      finale sign, fired after the final harp sting has rung out.
+  //      It plays through Web Audio from a pre-decoded buffer so it fires with
+  //      the SAME near-zero latency every replay -- an <audio> element's start lag
+  //      varies run to run, which made the scratch land late on some plays. The
+  //      element is kept only as a fallback where Web Audio is unavailable. ----
   var scratchEl = document.getElementById('scratch');
+  var actx=null, scratchBuf=null;
+  function initScratch(){
+    // created/resumed on the Play gesture so audio is allowed; decode happens once
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;                       // no Web Audio: fall back to the element
+      if(!actx){
+        actx = new AC();
+        fetch('record-scratch.mp3').then(function(r){return r.arrayBuffer();})
+          .then(function(ab){ return actx.decodeAudioData(ab); })
+          .then(function(buf){ scratchBuf=buf; })
+          .catch(function(){});
+      }
+      if(actx.state==='suspended') actx.resume();
+    }catch(e){ actx=null; }
+  }
   function scratch(){
+    if(actx && scratchBuf){
+      try{
+        if(actx.state==='suspended') actx.resume();
+        var src=actx.createBufferSource(); src.buffer=scratchBuf;
+        var g=actx.createGain(); g.gain.value=0.9;
+        src.connect(g); g.connect(actx.destination); src.start(0);
+        return;
+      }catch(e){}
+    }
     try{ scratchEl.currentTime=0; scratchEl.volume=0.9; scratchEl.play(); }catch(e){}
   }
 
@@ -350,10 +439,13 @@
     // clear the finale jolt from any previous play
     var pPic0 = nodes[PRESENTS].querySelector('.pic'); if(pPic0){ pPic0.classList.remove('jostle'); pPic0.classList.remove('kenburns'); }
     nodes[PRESENTS].classList.remove('snap');
+    clearStill(); hidePlaceholder();
+    current = -1; showSlide(0);          // start on the card; tick wipes to the montage at the sting
     song.currentTime=0;
     var p=song.play();
-    // prime the scratch sample on this gesture so it can fire later on its own
-    try{ scratchEl.play().then(function(){scratchEl.pause();scratchEl.currentTime=0;}).catch(function(){}); }catch(e){}
+    // open/resume Web Audio and decode the scratch now, on this gesture, so it
+    // fires with consistent latency when the finale comes
+    initScratch();
     cancelAnimationFrame(raf); tick();
     cv.style.webkitMaskImage=''; cv.style.maskImage='';  // fresh snowfall over the card each play
     startSnow();
