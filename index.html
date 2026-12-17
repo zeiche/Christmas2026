@@ -155,6 +155,7 @@
 </div>
 
 <audio id="song" src="merry-christmas-2026.mp3" preload="auto" playsinline></audio>
+<audio id="scratch" src="record-scratch.mp3" preload="auto" playsinline></audio>
 
 <script>
 (function(){
@@ -231,36 +232,11 @@
     raf = requestAnimationFrame(tick);
   }
 
-  // ---- synthesized record scratch (@invented: the arrangement has no scratch;
-  //      this is the comedic button on the finale sign, fired after the harp sting) ----
-  var AC = window.AudioContext||window.webkitAudioContext;
-  var ac;
+  // ---- record scratch: a sample Tim supplied, the comedic button on the
+  //      finale sign, fired after the final harp sting has rung out ----
+  var scratchEl = document.getElementById('scratch');
   function scratch(){
-    try{
-      if(!ac) ac = new AC();
-      var dur=0.5, buf=ac.createBuffer(1, Math.floor(ac.sampleRate*dur), ac.sampleRate);
-      var d=buf.getChannelData(0);
-      for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1;      // noise bed = the vinyl
-      var src=ac.createBufferSource(); src.buffer=buf; src.loop=true;
-      var bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=1.3;
-      var g=ac.createGain();
-      src.connect(bp); bp.connect(g); g.connect(ac.destination);
-      var t=ac.currentTime;
-      // the hand on the platter: rapid back-and-forth of playback speed
-      src.playbackRate.setValueAtTime(1.7,t);
-      src.playbackRate.linearRampToValueAtTime(0.18,t+0.11);
-      src.playbackRate.linearRampToValueAtTime(1.9,t+0.22);
-      src.playbackRate.linearRampToValueAtTime(0.10,t+0.34);
-      bp.frequency.setValueAtTime(1900,t);
-      bp.frequency.linearRampToValueAtTime(520,t+0.11);
-      bp.frequency.linearRampToValueAtTime(2100,t+0.22);
-      bp.frequency.linearRampToValueAtTime(320,t+0.34);
-      g.gain.setValueAtTime(0.0001,t);
-      g.gain.exponentialRampToValueAtTime(0.55,t+0.02);
-      g.gain.setValueAtTime(0.55,t+0.30);
-      g.gain.exponentialRampToValueAtTime(0.0001,t+0.44);
-      src.start(t); src.stop(t+0.46);
-    }catch(e){}
+    try{ scratchEl.currentTime=0; scratchEl.volume=0.9; scratchEl.play(); }catch(e){}
   }
 
   // ---- lifecycle ----
@@ -270,15 +246,13 @@
     pauseBtn.style.display='flex';
     song.currentTime=0;
     var p=song.play();
-    if(ac && ac.state==='suspended') ac.resume();
+    // prime the scratch sample on this gesture so it can fire later on its own
+    try{ scratchEl.play().then(function(){scratchEl.pause();scratchEl.currentTime=0;}).catch(function(){}); }catch(e){}
     cancelAnimationFrame(raf); tick();
     startSnow();
   }
 
-  document.getElementById('playBtn').addEventListener('click', function(){
-    if(!ac){ try{ ac=new AC(); }catch(e){} }  // created on the gesture so audio is unlocked
-    begin();
-  });
+  document.getElementById('playBtn').addEventListener('click', begin);
   document.getElementById('replayBtn').addEventListener('click', begin);
 
   var paused=false;
