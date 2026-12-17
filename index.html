@@ -103,7 +103,7 @@
     font-size:clamp(26px,5.2vw,62px); line-height:1.05; font-weight:600;
     text-shadow:0 3px 24px rgba(0,0,0,.7);
     opacity:0; transform:translateY(14px);
-    transition:opacity 1s ease, transform 1.2s ease;
+    transition:opacity .7s ease, transform 1s ease;
   }
   #cap.show .t{opacity:1; transform:none;}
 
@@ -273,22 +273,24 @@
   function hidePlaceholder(){ phEl.classList.remove('on'); }
 
   // ---- caption lower third ----
-  // The lower-third text fades IN only after the scene's crossfade has finished
-  // arriving, and fades OUT before the scene starts crossfading away -- so the
-  // words never drift against a dissolving picture. SLIDE_XFADE matches the
-  // .slide opacity transition; CAP_FADE matches #cap .t. When a scene's on-screen
-  // time is known (a clip's duration, a still's hold, the sign's beat) the text is
-  // pulled a CAP_FADE early; a scene too short to seat the text between the two
-  // fades just carries it to the next cut (which clears it anyway).
+  // The lower-third text rises partway into the scene's crossfade (CAP_IN, well
+  // before the picture has fully settled) and clears just as the scene starts to
+  // leave -- it gets as long on screen as the scene allows without drifting badly
+  // against a dissolve. SLIDE_XFADE is the .slide crossfade; CAP_FADE matches
+  // #cap .t. When a scene's on-screen time is known (a clip's duration, a still's
+  // hold, the sign's beat) the text is pulled a CAP_FADE early so it finishes
+  // fading by the cut; a scene too short to seat the text just carries it to the
+  // next cut (which clears it anyway).
   var SLIDE_XFADE = 1600;   // ms, .slide { transition:opacity 1.6s }
-  var CAP_FADE    = 1000;   // ms, #cap .t opacity fade
+  var CAP_FADE    = 700;    // ms, #cap .t opacity fade
+  var CAP_IN      = 900;    // ms before the caption rises -- partway into the crossfade
   var capTimers   = [];
   function clearCapTimers(){ capTimers.forEach(clearTimeout); capTimers=[]; }
   function setCaption(txt, holdMs, inDelay){
     clearCapTimers();
     capEl.classList.remove('show');
     if(!txt) return;
-    inDelay = inDelay || SLIDE_XFADE;
+    inDelay = inDelay || CAP_IN;
     capTimers.push(setTimeout(function(){
       capT.innerHTML = txt; capEl.classList.add('show');
     }, inDelay));
