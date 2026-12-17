@@ -313,6 +313,10 @@
   var stillTimer = null;
   var finished  = false;
   var raf;
+  var showStartMs = 0;                  // real-time the current run came up from black
+  // the finale can only be genuine well into the song; this blocks a spurious
+  // 'ended' (iOS, around the gesture-unlock seek) from firing it at the open
+  var FINALE_FLOOR_MS = 8000;
 
   function clearStill(){ if(stillTimer){ clearTimeout(stillTimer); stillTimer=null; } }
   function showMontage(i){
@@ -385,6 +389,10 @@
   }
   function finale(){
     if(finished) return;
+    // a real finale only happens deep in the song (~1:29 in); anything this soon
+    // after coming up from black is a spurious trigger (an iOS 'ended' around the
+    // gesture-unlock seek), which must NOT scratch the record and kill the show
+    if(performance.now() - showStartMs < FINALE_FLOOR_MS) return;
     finished = true;
     cancelAnimationFrame(raf);
     scratch();                       // the needle-yank cuts in over the music...
@@ -452,11 +460,19 @@
   var FADE_UP   = 1100;  // ms, black -> opening card + music
 
   function begin(){
-    // Unlock audio on THIS click gesture: start the song muted now and open the
-    // Web Audio context, so it can be unmuted (and the scratch fired) later with
-    // no further gesture -- iPad allows unmuting a gesture-started element.
+    // Unlock audio on THIS click gesture the iOS-safe way: a real play() that we
+    // pause again immediately. The gesture authorises audible playback, so the
+    // play() from the fade-up (below) is then allowed to make sound even though it
+    // is off a timer; pausing at once means no blip here and no chance of the clip
+    // drifting to its 'ended' event. (The old muted-play + timer-unmute stayed
+    // SILENT on iPad -- iOS only unmutes inside a gesture -- and could fire a
+    // spurious 'ended' -> finale, which gave the record scratch and dead show.)
     initScratch();
-    try{ song.muted=true; song.currentTime=0; var p0=song.play(); if(p0&&p0.catch) p0.catch(function(){}); }catch(e){}
+    try{
+      song.muted=false; song.currentTime=0;
+      var p0=song.play(); song.pause();
+      if(p0&&p0.catch) p0.catch(function(){});
+    }catch(e){}
     // fade the current view down to black
     fadeEl.style.transitionDuration = (FADE_DOWN/1000)+'s';
     fadeEl.classList.add('on');
@@ -493,8 +509,10 @@
     // fresh snowfall over the card each play
     cv.style.webkitMaskImage=''; cv.style.maskImage='';
     snowOn = false; startSnow();
-    // music from the top, with sound, as we come up from black
-    try{ song.currentTime=0; song.muted=false; }catch(e){}
+    // music from the top, with sound, as we come up from black. The play() is
+    // allowed because the click gesture already authorised this element (begin()).
+    try{ song.currentTime=0; song.muted=false; var p=song.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){}
+    showStartMs = performance.now();
     cancelAnimationFrame(raf); tick();
     // ...and fade up from black: the card and the music arrive together
     fadeEl.style.transitionDuration = (FADE_UP/1000)+'s';
@@ -510,8 +528,11 @@
     else{ song.pause(); paused=true; pauseBtn.querySelector('svg').innerHTML='<path d="M8 5v14l11-7z"/>'; }
   });
 
-  // safety: if the track ever reaches its natural end before SCRATCH_T, still finish cleanly
-  song.addEventListener('ended', function(){ finale(); });
+  // safety: if the track ever reaches its natural end, still finish cleanly --
+  // but ONLY from a genuine end-of-track. iOS can fire a spurious 'ended' around
+  // the gesture-unlock seek while the clock is still near 0; firing the finale
+  // then gave the record scratch with no music and no scenes. Gate on the clock.
+  song.addEventListener('ended', function(){ if(song.currentTime >= SCRATCH_T) finale(); });
 
   // ---- snow ----
   var cv=document.getElementById('snow'), cx=cv.getContext('2d'), flakes=[], snowOn=false, W,H;
