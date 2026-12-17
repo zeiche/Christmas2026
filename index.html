@@ -2,220 +2,329 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Merry Christmas 2026</title>
-<meta name="description" content="An extra special Christmas — a melody from Tim's hand-drawn card, brought to life as an orchestral miniature and a cinematic winter scene.">
-<meta property="og:title" content="Merry Christmas 2026">
-<meta property="og:description" content="Tim's card melody, brought to life.">
-<meta property="og:image" content="scene.jpg">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>An Extra Special Christmas</title>
 <style>
   :root{
-    --ink:#2a1a12;
-    --paper:#fbf6ec;
-    --green:#0e3b2e;
-    --green-deep:#081f18;
-    --gold:#d8b05a;
-    --red:#b0271f;
-    --red-bright:#d23a2e;
+    --ink:#f6efe2; --muted:#c9bfa8; --gold:#e8c06a; --warm:#2a1512;
   }
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0}
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
   body{
-    font-family:"Hoefler Text",Georgia,"Times New Roman",serif;
-    color:var(--paper);
-    background:linear-gradient(180deg,var(--green) 0%, var(--green-deep) 100%);
-    overflow-x:hidden;
+    background:#0b0806; color:var(--ink);
+    font-family:"Hoefler Text","Iowan Old Style",Georgia,"Times New Roman",serif;
+    overflow:hidden; -webkit-font-smoothing:antialiased;
   }
-  #snow{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.7}
+  #app{position:fixed; inset:0; overflow:hidden; background:#0b0806;}
 
-  /* ---------- HERO ---------- */
-  .hero{
-    position:relative;
-    min-height:100svh;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:flex-start;
-    text-align:center;
-    background:#081f18 center/cover no-repeat;
-    background-image:
-      linear-gradient(180deg, rgba(6,20,16,.72) 0%, rgba(6,20,16,.12) 34%, rgba(6,20,16,.1) 62%, rgba(6,20,16,.78) 100%),
-      url("scene.jpg");
-    padding:clamp(2.2rem,8vh,5rem) 1rem 2rem;
+  /* ---- slide stage ---- */
+  #stage{position:absolute; inset:0;}
+  .slide{
+    position:absolute; inset:0; opacity:0;
+    transition:opacity 1.6s ease;
+    will-change:opacity;
   }
-  .hero .eyebrow{
-    letter-spacing:.44em;text-transform:uppercase;
-    font-size:.74rem;color:var(--gold);
-    margin:0 0 .5rem;padding-left:.44em;
-    text-shadow:0 1px 10px rgba(0,0,0,.6);
+  .slide.on{opacity:1;}
+  .slide .bg{
+    position:absolute; inset:-8%;
+    background-size:cover; background-position:center;
+    filter:blur(28px) brightness(.5) saturate(1.1);
+    transform:scale(1.1);
   }
-  .hero h1{
-    font-family:"Snell Roundhand","Brush Script MT","Segoe Script",cursive;
-    font-weight:600;
-    font-size:clamp(3rem,12vw,6rem);
-    line-height:.95;margin:0;
-    color:#fff;
-    text-shadow:0 3px 30px rgba(0,0,0,.55), 0 1px 3px rgba(0,0,0,.5);
+  .slide .shade{position:absolute; inset:0;
+    background:radial-gradient(130% 100% at 50% 40%, transparent 55%, rgba(0,0,0,.55) 100%);}
+  .slide .pic{
+    position:absolute; inset:0; margin:auto;
+    max-width:100%; max-height:100%;
+    object-fit:contain;
+    display:block;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);
   }
-  .hero .sub{
-    font-style:italic;font-size:clamp(1rem,3.4vw,1.35rem);
-    color:#f0e7cf;margin:.6rem 0 0;
-    text-shadow:0 2px 14px rgba(0,0,0,.7);
+  /* Ken Burns runs only on the active slide */
+  .slide.on .pic{animation:ken 11s ease-out forwards;}
+  @keyframes ken{
+    from{transform:scale(1.015);}
+    to{transform:scale(1.075);}
   }
-  .scrollcue{
-    position:absolute;bottom:1.5rem;left:50%;transform:translateX(-50%);
-    color:#f0e7cf;opacity:.8;font-size:.72rem;letter-spacing:.3em;
-    text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.8);
-    animation:bob 2.4s ease-in-out infinite;
-  }
-  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,6px)}}
+  /* cover-fit variant for the 16:9 scenes so they fill edge to edge */
+  .slide.cover .pic{width:100%; height:100%; max-width:none; max-height:none; object-fit:cover;}
 
-  /* ---------- CONTENT ---------- */
-  main{
-    position:relative;z-index:2;
-    max-width:620px;margin:0 auto;
-    padding:clamp(2.5rem,8vh,4.5rem) 1.2rem 3.5rem;
-    text-align:center;
+  /* "hand drawing to come" tag on placeholder scenes */
+  .tag{
+    position:absolute; left:18px; top:max(18px,env(safe-area-inset-top));
+    font-size:clamp(10px,1.4vw,13px); letter-spacing:.14em; text-transform:uppercase;
+    color:var(--muted); background:rgba(10,8,6,.5);
+    border:1px solid rgba(232,192,106,.35); border-radius:999px;
+    padding:.5em 1.1em; backdrop-filter:blur(6px); z-index:6;
   }
-  .player{
-    width:100%;max-width:470px;margin:0 auto;
-    background:rgba(8,32,25,.62);
-    border:1px solid rgba(216,176,90,.4);
-    border-radius:16px;
-    padding:1.15rem 1.3rem 1.25rem;
-    box-shadow:0 18px 40px -16px rgba(0,0,0,.7);
-    text-align:left;
-  }
-  .track-title{font-size:1.1rem;margin:0;color:#fff}
-  .track-meta{font-size:.82rem;color:#c3b48f;font-style:italic;margin:.15rem 0 .95rem}
-  .controls{display:flex;align-items:center;gap:.9rem}
-  .play-btn{
-    flex:0 0 auto;width:56px;height:56px;border-radius:50%;
-    border:none;cursor:pointer;
-    background:linear-gradient(145deg,var(--red-bright),var(--red));
-    color:#fff;display:grid;place-items:center;
-    box-shadow:0 6px 16px -4px rgba(176,39,31,.75);
-    transition:transform .12s ease;
-  }
-  .play-btn:hover{transform:scale(1.05)}
-  .play-btn:active{transform:scale(.96)}
-  .play-btn svg{width:25px;height:25px;display:block}
-  .bar-wrap{flex:1 1 auto}
-  .seek{
-    --pct:0%;width:100%;height:6px;border-radius:999px;cursor:pointer;
-    -webkit-appearance:none;appearance:none;
-    background:linear-gradient(90deg,var(--gold) var(--pct), rgba(255,255,255,.18) var(--pct));
-    outline:none;
-  }
-  .seek::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--gold);box-shadow:0 1px 4px rgba(0,0,0,.4)}
-  .seek::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--gold)}
-  .times{display:flex;justify-content:space-between;font-size:.74rem;color:#c0b48f;margin-top:.5rem;font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 
-  .divider{
-    width:70px;height:1px;margin:3rem auto 2.4rem;
-    background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  /* ---- caption lower third ---- */
+  #cap{
+    position:absolute; left:0; right:0; bottom:0; z-index:5;
+    padding:0 7vw 8vh; text-align:center;
+    background:linear-gradient(transparent, rgba(0,0,0,.55) 65%);
+    pointer-events:none;
   }
-  .label{
-    letter-spacing:.34em;text-transform:uppercase;font-size:.7rem;
-    color:var(--gold);margin:0 0 1rem;
+  #cap .t{
+    font-size:clamp(26px,5.2vw,62px); line-height:1.05; font-weight:600;
+    text-shadow:0 3px 24px rgba(0,0,0,.7);
+    opacity:0; transform:translateY(14px);
+    transition:opacity 1s ease .4s, transform 1.2s ease .4s;
   }
-  /* Tim's original card, framed */
-  .frame{
-    display:inline-block;background:var(--paper);
-    padding:clamp(.45rem,2.2vw,.8rem);border-radius:4px;
-    box-shadow:0 1px 0 rgba(255,255,255,.5) inset, 0 16px 36px -14px rgba(0,0,0,.7);
-    transform:rotate(-1.2deg);transition:transform .4s ease;
-    max-width:300px;width:70%;
+  #cap.show .t{opacity:1; transform:none;}
+
+  /* ---- snow ---- */
+  #snow{position:absolute; inset:0; z-index:7; pointer-events:none;}
+
+  /* ---- progress ---- */
+  #prog{position:absolute; left:0; bottom:0; height:3px; width:100%; z-index:8; background:rgba(255,255,255,.08);}
+  #bar{height:100%; width:0; background:linear-gradient(90deg,var(--gold),#fff3d0);}
+
+  /* ---- start overlay ---- */
+  .overlay{position:absolute; inset:0; z-index:20; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:8vw;
+    transition:opacity 1s ease;}
+  #start{background:radial-gradient(120% 90% at 50% 35%, #1d120e, #0b0806 80%);}
+  #start .card{
+    width:min(44vh,70vw); aspect-ratio:774/877; border-radius:10px; overflow:hidden;
+    background:#fff; box-shadow:0 30px 90px rgba(0,0,0,.65), 0 0 0 1px rgba(232,192,106,.25);
+    margin-bottom:5vh;
   }
-  .frame:hover{transform:rotate(0) scale(1.02)}
-  .frame img{display:block;width:100%;height:auto;border-radius:2px}
-  .note{
-    max-width:520px;margin:1.8rem auto 0;
-    font-size:.94rem;line-height:1.65;color:#cfc4a8;font-style:italic;
+  #start .card img{width:100%; height:100%; object-fit:cover; display:block;}
+  .script{font-size:clamp(34px,7vw,74px); color:var(--gold); line-height:1;
+    font-style:italic; text-shadow:0 4px 30px rgba(0,0,0,.6);}
+  .sub{margin-top:1.6vh; color:var(--muted); font-size:clamp(14px,2.2vw,20px); letter-spacing:.03em;}
+  .play{
+    margin-top:5vh; display:inline-flex; align-items:center; gap:.6em;
+    font-family:ui-sans-serif,system-ui,sans-serif; font-size:clamp(15px,2vw,18px);
+    letter-spacing:.18em; text-transform:uppercase; color:#1a120a;
+    background:linear-gradient(180deg,#f3d794,var(--gold)); border:none; cursor:pointer;
+    padding:1em 2em; border-radius:999px; font-weight:700;
+    box-shadow:0 14px 40px rgba(232,192,106,.35); transition:transform .2s ease, box-shadow .2s ease;
   }
-  .note b{color:#f0e7cf;font-style:normal}
-  .dl{margin-top:1.3rem;font-size:.8rem;letter-spacing:.04em}
-  .dl a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(216,176,90,.4)}
-  .dl a:hover{color:#eccb7c}
-  .signoff{
-    margin-top:2.8rem;
-    font-family:"Snell Roundhand","Brush Script MT","Segoe Script",cursive;
-    font-size:1.7rem;color:#f0e7cf;
-  }
-  @media (prefers-reduced-motion:reduce){
-    #snow,.scrollcue{display:none}
-    .frame{transform:none}
-  }
+  .play:hover{transform:translateY(-2px); box-shadow:0 20px 50px rgba(232,192,106,.45);}
+  .play svg{width:1.1em; height:1.1em; fill:#1a120a;}
+  .hint{margin-top:2.4vh; color:#6f6553; font-size:13px; letter-spacing:.04em;
+    font-family:ui-sans-serif,system-ui,sans-serif;}
+
+  /* ---- end overlay ---- */
+  #end{background:radial-gradient(120% 90% at 50% 40%, #1d120e, #0b0806 80%);
+    opacity:0; visibility:hidden;}
+  #end.show{opacity:1; visibility:visible;}
+  #end .merry{font-style:italic; color:var(--gold); font-size:clamp(30px,6vw,64px);}
+  #end .luv{margin-top:2vh; color:var(--muted); font-size:clamp(16px,2.4vw,22px);}
+  .replay{margin-top:5vh; font-family:ui-sans-serif,system-ui,sans-serif;
+    font-size:14px; letter-spacing:.18em; text-transform:uppercase; color:var(--ink);
+    background:transparent; border:1px solid rgba(232,192,106,.5); border-radius:999px;
+    padding:.9em 1.9em; cursor:pointer; transition:background .2s;}
+  .replay:hover{background:rgba(232,192,106,.12);}
+
+  .hidden{opacity:0 !important; visibility:hidden !important; pointer-events:none;}
+
+  /* small pause control, appears during playback */
+  #pause{position:absolute; top:max(18px,env(safe-area-inset-top)); right:18px; z-index:9;
+    width:42px; height:42px; border-radius:50%; border:1px solid rgba(255,255,255,.18);
+    background:rgba(10,8,6,.4); backdrop-filter:blur(8px); cursor:pointer;
+    display:none; align-items:center; justify-content:center;}
+  #pause svg{width:16px; height:16px; fill:var(--ink);}
 </style>
 </head>
 <body>
-<canvas id="snow"></canvas>
+<div id="app">
+  <div id="stage"></div>
+  <canvas id="snow"></canvas>
+  <div id="cap"><div class="t"></div></div>
+  <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+  <div id="prog"><div id="bar"></div></div>
 
-<header class="hero">
-  <p class="eyebrow">Christmas&nbsp;·&nbsp;2026</p>
-  <h1>Merry Christmas</h1>
-  <p class="sub">An extra special Christmas &mdash; Tim's melody, come to life</p>
-  <div class="scrollcue">listen&nbsp;↓</div>
-</header>
+  <div id="start" class="overlay">
+    <div class="card"><img src="card.png" alt="Tim's hand-drawn Christmas card"></div>
+    <div class="script">An Extra Special Christmas</div>
+    <div class="sub">Tim&rsquo;s melody, come to life &mdash; a family slideshow</div>
+    <button class="play" id="playBtn">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Play with sound
+    </button>
+    <div class="hint">best with the volume up &middot; about a minute and a half</div>
+  </div>
 
-<main>
-  <section class="player" aria-label="Music player">
-    <p class="track-title">An Extra Special Christmas</p>
-    <p class="track-meta">orchestral miniature · 1:40</p>
-    <div class="controls">
-      <button class="play-btn" id="play" aria-label="Play">
-        <svg id="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-      </button>
-      <div class="bar-wrap">
-        <input class="seek" id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
-        <div class="times"><span id="cur">0:00</span><span id="dur">1:40</span></div>
-      </div>
-    </div>
-    <audio id="audio" preload="metadata" src="merry-christmas-2026.mp3"></audio>
-  </section>
+  <div id="end" class="overlay">
+    <div class="merry">Merry Christmas</div>
+    <div class="luv">Luv, Tim</div>
+    <button class="replay" id="replayBtn">Play again</button>
+  </div>
+</div>
 
-  <div class="divider"></div>
-
-  <p class="label">Where it began</p>
-  <figure class="frame" style="margin:0 auto">
-    <img src="card.png" alt="Tim's hand-drawn Christmas card: 'Merry Christmas' in red script, a staff of musical notes, 'Wishing you an Extra Special Christmas!', a top-hatted snowman, signed 'Luv, Tim'.">
-  </figure>
-
-  <p class="note">
-    It started with the little staff Tim drew on his card &mdash; six notes and their
-    rising shape. Those notes became the <b>orchestral arrangement</b> above
-    (strings, French horns, glockenspiel, harp and sleigh bells), and the card's
-    whole wish &mdash; an <b>extra special Christmas</b> &mdash; became the winter
-    scene at the top, with his melody streaming across the sky.
-  </p>
-
-  <p class="dl"><a href="merry-christmas-2026.wav" download>Download the lossless version (WAV)</a></p>
-
-  <p class="signoff">Luv, Tim</p>
-</main>
+<audio id="song" src="merry-christmas-2026.mp3" preload="auto" playsinline></audio>
 
 <script>
 (function(){
-  var audio=document.getElementById('audio'),play=document.getElementById('play'),
-      icon=document.getElementById('icon'),seek=document.getElementById('seek'),
-      cur=document.getElementById('cur'),dur=document.getElementById('dur'),
-      PLAY='M8 5v14l11-7z',PAUSE='M6 5h4v14H6zM14 5h4v14h-4z',seeking=false;
-  function fmt(s){if(!isFinite(s))return'0:00';s=Math.floor(s);var m=Math.floor(s/60),r=s%60;return m+':'+(r<10?'0':'')+r;}
-  function setPct(){var p=audio.duration?(audio.currentTime/audio.duration)*100:0;seek.style.setProperty('--pct',p+'%');}
-  audio.addEventListener('loadedmetadata',function(){dur.textContent=fmt(audio.duration);});
-  audio.addEventListener('timeupdate',function(){if(!seeking){seek.value=audio.duration?(audio.currentTime/audio.duration)*1000:0;setPct();}cur.textContent=fmt(audio.currentTime);});
-  audio.addEventListener('ended',function(){icon.querySelector('path').setAttribute('d',PLAY);play.setAttribute('aria-label','Play');seek.value=0;setPct();cur.textContent='0:00';});
-  play.addEventListener('click',function(){audio.paused?audio.play():audio.pause();});
-  audio.addEventListener('play',function(){icon.querySelector('path').setAttribute('d',PAUSE);play.setAttribute('aria-label','Pause');});
-  audio.addEventListener('pause',function(){icon.querySelector('path').setAttribute('d',PLAY);play.setAttribute('aria-label','Play');});
-  seek.addEventListener('input',function(){seeking=true;var p=seek.value/1000;seek.style.setProperty('--pct',(p*100)+'%');if(audio.duration)cur.textContent=fmt(p*audio.duration);});
-  seek.addEventListener('change',function(){if(audio.duration)audio.currentTime=(seek.value/1000)*audio.duration;seeking=false;});
-})();
-(function(){
-  var c=document.getElementById('snow'),x=c.getContext('2d'),W,H,flakes;
-  function reset(){W=c.width=innerWidth;H=c.height=innerHeight;var n=Math.min(60,Math.round(W/26));flakes=[];for(var i=0;i<n;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+0.5,d:Math.random()*0.5+0.2,sway:Math.random()*Math.PI*2});}
-  function draw(){x.clearRect(0,0,W,H);x.fillStyle='rgba(255,255,255,.7)';x.beginPath();for(var i=0;i<flakes.length;i++){var f=flakes[i];x.moveTo(f.x,f.y);x.arc(f.x,f.y,f.r,0,Math.PI*2);}x.fill();for(var i=0;i<flakes.length;i++){var f=flakes[i];f.sway+=0.01;f.y+=f.d+f.r*0.25;f.x+=Math.sin(f.sway)*0.35;if(f.y>H+5){f.y=-5;f.x=Math.random()*W;}}requestAnimationFrame(draw);}
-  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){reset();draw();addEventListener('resize',reset);}
+  "use strict";
+
+  // Scene order follows Tim's storyboard. cue = seconds into the 99.84s arrangement.
+  // fit:"cover" fills the frame (the 16:9 renders); default "contain" letterboxes
+  // on a blurred fill (keeps the whole hand-drawn card and the square sketches intact).
+  // placeholder:true marks a scene still awaiting Tim's hand drawing.
+  var SLIDES = [
+    {img:"card.png",            cap:"",                                  cue:0,  fit:"contain"},
+    {img:"scene.jpg",           cap:"",                                  cue:8,  fit:"cover"},
+    {img:"scene03-ladder.jpg",  cap:"Hanging the lights",                cue:16, fit:"cover", placeholder:true},
+    {img:"scene04-snowball.jpg",cap:"The snowball fight",                cue:25, fit:"cover"},
+    {img:"scene05-puddle.jpg",  cap:"&hellip;the snowman didn&rsquo;t make it", cue:34, fit:"cover"},
+    {img:"scene06-livingroom.jpg",cap:"Christmas morning",               cue:43, fit:"cover", placeholder:true},
+    {img:"scene07-mess.jpg",    cap:"After the presents",                cue:52, fit:"cover"},
+    {img:"scene08-batteries.jpg",cap:"Batteries not included",           cue:61, fit:"cover"},
+    {img:"scene09-diner.jpg",   cap:"The dining room diner",             cue:70, fit:"cover"},
+    {img:"scene10-santa.jpg",   cap:"And of course &mdash; Santa",       cue:79, fit:"cover"},
+    {img:"scene11-presents.jpg",cap:"Forget this &mdash; let&rsquo;s open presents!", cue:88, fit:"cover"}
+  ];
+
+  var stage = document.getElementById('stage');
+  var capEl = document.getElementById('cap');
+  var capT  = capEl.querySelector('.t');
+  var bar   = document.getElementById('bar');
+  var song  = document.getElementById('song');
+  var startO= document.getElementById('start');
+  var endO  = document.getElementById('end');
+  var pauseBtn = document.getElementById('pause');
+
+  // Build slide DOM
+  var nodes = SLIDES.map(function(s){
+    var d = document.createElement('div');
+    d.className = 'slide' + (s.fit==='cover' ? ' cover' : '');
+    var bg = document.createElement('div'); bg.className='bg'; bg.style.backgroundImage='url("'+s.img+'")';
+    var shade = document.createElement('div'); shade.className='shade';
+    var img = document.createElement('img'); img.className='pic'; img.src=s.img; img.alt='';
+    d.appendChild(bg); d.appendChild(shade); d.appendChild(img);
+    if(s.placeholder){
+      var tg=document.createElement('div'); tg.className='tag';
+      tg.innerHTML='&#9998; Tim&rsquo;s drawing to come';
+      d.appendChild(tg);
+    }
+    stage.appendChild(d);
+    return d;
+  });
+
+  var current = -1;
+  function showSlide(i){
+    if(i===current) return;
+    current = i;
+    nodes.forEach(function(n,k){ n.classList.toggle('on', k===i); });
+    // restart Ken Burns
+    var pic = nodes[i].querySelector('.pic');
+    pic.style.animation='none'; void pic.offsetWidth; pic.style.animation='';
+    // caption
+    var txt = SLIDES[i].cap;
+    capEl.classList.remove('show');
+    if(txt){
+      setTimeout(function(){ capT.innerHTML=txt; capEl.classList.add('show'); }, 500);
+    }
+  }
+
+  // ---- drive slides + progress from the audio clock ----
+  var raf;
+  function tick(){
+    var t = song.currentTime, dur = song.duration||99.84;
+    bar.style.width = (100*t/dur).toFixed(2)+'%';
+    var idx=0;
+    for(var k=0;k<SLIDES.length;k++){ if(t>=SLIDES[k].cue) idx=k; }
+    showSlide(idx);
+    raf = requestAnimationFrame(tick);
+  }
+
+  // ---- synthesized record scratch (@invented: the arrangement has no scratch;
+  //      this is the comedic button on the finale sign, fired after the harp sting) ----
+  var AC = window.AudioContext||window.webkitAudioContext;
+  var ac;
+  function scratch(){
+    try{
+      if(!ac) ac = new AC();
+      var dur=0.5, buf=ac.createBuffer(1, Math.floor(ac.sampleRate*dur), ac.sampleRate);
+      var d=buf.getChannelData(0);
+      for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1;      // noise bed = the vinyl
+      var src=ac.createBufferSource(); src.buffer=buf; src.loop=true;
+      var bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=1.3;
+      var g=ac.createGain();
+      src.connect(bp); bp.connect(g); g.connect(ac.destination);
+      var t=ac.currentTime;
+      // the hand on the platter: rapid back-and-forth of playback speed
+      src.playbackRate.setValueAtTime(1.7,t);
+      src.playbackRate.linearRampToValueAtTime(0.18,t+0.11);
+      src.playbackRate.linearRampToValueAtTime(1.9,t+0.22);
+      src.playbackRate.linearRampToValueAtTime(0.10,t+0.34);
+      bp.frequency.setValueAtTime(1900,t);
+      bp.frequency.linearRampToValueAtTime(520,t+0.11);
+      bp.frequency.linearRampToValueAtTime(2100,t+0.22);
+      bp.frequency.linearRampToValueAtTime(320,t+0.34);
+      g.gain.setValueAtTime(0.0001,t);
+      g.gain.exponentialRampToValueAtTime(0.55,t+0.02);
+      g.gain.setValueAtTime(0.55,t+0.30);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+0.44);
+      src.start(t); src.stop(t+0.46);
+    }catch(e){}
+  }
+
+  // ---- lifecycle ----
+  function begin(){
+    startO.classList.add('hidden');
+    endO.classList.remove('show');
+    pauseBtn.style.display='flex';
+    song.currentTime=0;
+    var p=song.play();
+    if(ac && ac.state==='suspended') ac.resume();
+    cancelAnimationFrame(raf); tick();
+    startSnow();
+  }
+
+  document.getElementById('playBtn').addEventListener('click', function(){
+    if(!ac){ try{ ac=new AC(); }catch(e){} }  // created on the gesture so audio is unlocked
+    begin();
+  });
+  document.getElementById('replayBtn').addEventListener('click', begin);
+
+  var paused=false;
+  pauseBtn.addEventListener('click', function(){
+    if(song.paused){ song.play(); paused=false; pauseBtn.querySelector('svg').innerHTML='<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'; }
+    else{ song.pause(); paused=true; pauseBtn.querySelector('svg').innerHTML='<path d="M8 5v14l11-7z"/>'; }
+  });
+
+  song.addEventListener('ended', function(){
+    cancelAnimationFrame(raf);
+    bar.style.width='100%';
+    pauseBtn.style.display='none';
+    // let the final harp sting ring a touch, then the needle-yank on the sign
+    setTimeout(scratch, 320);
+    setTimeout(function(){ capEl.classList.remove('show'); endO.classList.add('show'); }, 1500);
+  });
+
+  // ---- snow ----
+  var cv=document.getElementById('snow'), cx=cv.getContext('2d'), flakes=[], snowOn=false, W,H;
+  function resize(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
+  addEventListener('resize', resize); resize();
+  function startSnow(){
+    if(snowOn) return; snowOn=true;
+    flakes=[];
+    var n=Math.round(Math.min(150, W/9));
+    for(var i=0;i<n;i++) flakes.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.4+0.6,
+      s:Math.random()*0.7+0.3, d:Math.random()*Math.PI*2});
+    drawSnow();
+  }
+  function drawSnow(){
+    if(!snowOn) return;
+    cx.clearRect(0,0,W,H);
+    cx.fillStyle='rgba(255,255,255,.85)';
+    for(var i=0;i<flakes.length;i++){
+      var f=flakes[i];
+      cx.globalAlpha=0.35+0.5*Math.sin(f.d);
+      cx.beginPath(); cx.arc(f.x,f.y,f.r,0,6.3); cx.fill();
+      f.y+=f.s; f.x+=Math.sin(f.d)*0.4; f.d+=0.01;
+      if(f.y>H+5){ f.y=-5; f.x=Math.random()*W; }
+    }
+    cx.globalAlpha=1;
+    requestAnimationFrame(drawSnow);
+  }
+
+  // Preload scene images so cross-dissolves are clean
+  SLIDES.forEach(function(s){ var im=new Image(); im.src=s.img; });
 })();
 </script>
 </body>
