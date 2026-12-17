@@ -51,6 +51,20 @@
   /* cover-fit variant for the 16:9 scenes so they fill edge to edge */
   .slide.cover .pic{width:100%; height:100%; max-width:none; max-height:none; object-fit:cover;}
 
+  /* finale: the "let's open presents!" sign snaps in on the record scratch, then
+     jolts with an impatient zoom-pulse + shake -- "enough of this, let's get going" */
+  .slide.snap{transition:opacity .28s ease;}
+  .slide .pic.jostle{animation:jostle .42s ease-in-out infinite;}
+  @keyframes jostle{
+    0%,100%{ transform:scale(1.06) translate(0,0) rotate(0deg); }
+    14%{ transform:scale(1.15) translate(-7px,6px) rotate(-.7deg); }
+    28%{ transform:scale(1.05) translate(7px,-6px) rotate(.7deg); }
+    42%{ transform:scale(1.14) translate(-6px,-5px) rotate(-.6deg); }
+    57%{ transform:scale(1.05) translate(6px,6px) rotate(.6deg); }
+    71%{ transform:scale(1.13) translate(-5px,6px) rotate(-.5deg); }
+    85%{ transform:scale(1.07) translate(6px,-5px) rotate(.4deg); }
+  }
+
   /* "hand drawing to come" tag on placeholder scenes */
   .tag{
     position:absolute; left:18px; top:max(18px,env(safe-area-inset-top));
@@ -111,7 +125,7 @@
 
   /* ---- end overlay ---- */
   #end{background:radial-gradient(120% 90% at 50% 40%, #1d120e, #0b0806 80%);
-    opacity:0; visibility:hidden;}
+    opacity:0; visibility:hidden; transition:opacity 3s ease;}  /* slow cross-fade in */
   #end.show{opacity:1; visibility:visible;}
   #end .merry{font-style:italic; color:var(--gold); font-size:clamp(30px,6vw,64px);}
   #end .luv{margin-top:2vh; color:var(--muted); font-size:clamp(16px,2.4vw,22px);}
@@ -294,13 +308,16 @@
     if(finished) return;
     finished = true;
     cancelAnimationFrame(raf);
-    song.pause();                    // the needle-yank cuts the music dead
+    scratch();                       // the needle-yank cuts in over the music...
+    song.pause();                    // ...which drops out under it on the same beat -- no gap
     bar.style.width = '100%';
     pauseBtn.style.display = 'none';
+    // the sign snaps in on the scratch, then jolts -- "enough of this, let's open presents!"
+    nodes[PRESENTS].classList.add('snap');
     showSlide(PRESENTS);             // "let's open presents!", landed on the scratch
-    scratch();
-    // then silence, and the closing card
-    setTimeout(function(){ capEl.classList.remove('show'); endO.classList.add('show'); }, 4200);
+    var pPic = nodes[PRESENTS].querySelector('.pic'); if(pPic) pPic.classList.add('jostle');
+    // hold the jolting sign a good beat, then a slow cross-fade to the closing card
+    setTimeout(function(){ capEl.classList.remove('show'); endO.classList.add('show'); }, 6800);
   }
 
   // ---- record scratch: a sample Tim supplied, the comedic button on the
@@ -316,6 +333,9 @@
     endO.classList.remove('show');
     finished=false;
     pauseBtn.style.display='flex';
+    // clear the finale jolt from any previous play
+    var pPic0 = nodes[PRESENTS].querySelector('.pic'); if(pPic0) pPic0.classList.remove('jostle');
+    nodes[PRESENTS].classList.remove('snap');
     song.currentTime=0;
     var p=song.play();
     // prime the scratch sample on this gesture so it can fire later on its own
