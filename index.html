@@ -279,8 +279,9 @@
   // before the picture has fully settled) and clears just as the scene starts to
   // leave -- it gets as long on screen as the scene allows without drifting badly
   // against a dissolve. SLIDE_XFADE is the .slide crossfade; CAP_FADE matches
-  // #cap .t. When a scene's on-screen time is known (a clip's duration, a still's
-  // hold, the sign's beat) the text is pulled a CAP_FADE early so it finishes
+  // #cap .t. A montage scene's on-screen time comes from sceneHoldMs() (the single
+  // source the advance also uses); Santa's is its time to the scratch and the sign's
+  // is SIGN_HOLD. The text is pulled a CAP_FADE early off that time so it finishes
   // fading by the cut; a scene too short to seat the text just carries it to the
   // next cut (which clears it anyway).
   var SLIDE_XFADE = 1600;   // ms, .slide { transition:opacity 1.6s }
@@ -358,6 +359,27 @@
   // 'ended' (iOS, around the gesture-unlock seek) from firing it at the open
   var FINALE_FLOOR_MS = 8000;
 
+  // ---- the ONE definition of a montage scene's time on screen ----
+  // How long scene i is visible before it begins dissolving out, in ms. EVERY
+  // montage event derives from this single value -- the clip's early-advance, the
+  // still's advance timer, and the caption's fade-out -- so changing a clip's
+  // length, the crossfade (SLIDE_XFADE) or the still hold moves a scene's advance
+  // AND its caption together; they cannot drift apart (that drift was the "caption
+  // fades out late" bug). durSec is the clip's duration in seconds, NaN until its
+  // metadata loads. The music-locked beats -- the card wipe, the placeholder->Santa
+  // handover, Santa's caption and the record scratch -- are NOT montage-paced and
+  // keep their own song-clock timing where they are fired.
+  function sceneHoldMs(i, durSec){
+    if(!SLIDES[i] || !SLIDES[i].video) return STILL_HOLD;   // a still holds a fixed beat
+    if(!isFinite(durSec) || durSec<=0) return NaN;          // clip length not known yet
+    var ms = durSec*1000;
+    // every clip but the last dissolves one crossfade-length before it ends (a moving
+    // picture fades away, never a frozen frame); the last clip runs its full length
+    // into the placeholder, where its freeze is hidden.
+    if(i>=1 && i<MONTAGE_LAST) ms -= SLIDE_XFADE;
+    return ms;
+  }
+
   var earlyAdv = null;   // {v, fn}: a timeupdate watcher arming the next dissolve
   function clearEarly(){
     if(earlyAdv){ earlyAdv.v.removeEventListener('timeupdate', earlyAdv.fn); earlyAdv=null; }
@@ -370,11 +392,10 @@
   function armEarlyAdvance(i, v){
     clearEarly();
     if(!v) return;
-    var lead = SLIDE_XFADE/1000;              // seconds of overlap before the end
     var fn = function(){
-      var d = v.duration;
-      if(!isFinite(d) || d<=lead) return;     // too short to pre-empt: let it 'ended'
-      if(v.currentTime >= d - lead){ clearEarly(); advanceMontage(i); }
+      var h = sceneHoldMs(i, v.duration);     // the ONE on-screen time (ms), read live
+      if(!isFinite(h) || h<=0) return;        // length unknown, or clip shorter than the crossfade: let 'ended' do it
+      if(v.currentTime*1000 >= h){ clearEarly(); advanceMontage(i); }
     };
     earlyAdv = {v:v, fn:fn};
     v.addEventListener('timeupdate', fn);
@@ -382,23 +403,17 @@
   function clearStill(){ clearEarly(); if(stillTimer){ clearTimeout(stillTimer); stillTimer=null; } }
   function showMontage(i){
     clearStill();
-    // how long this scene sits on screen, so its caption can clear before the cut:
-    // a clip runs for its own duration, a still holds STILL_HOLD
-    var hold;
-    if(SLIDES[i].video){
-      var v = nodes[i].querySelector('video');
-      var d = v && v.duration;
-      hold = (isFinite(d) && d>0) ? d*1000 : undefined;
-    } else {
-      hold = STILL_HOLD;
-    }
-    showSlide(i, hold);
-    // a still (no clip 'ended' to advance it) holds a beat, then moves on;
-    // a clip that is not the last one begins its dissolve a beat before it ends
+    // Every timing for this scene comes from the ONE source, sceneHoldMs(i): the
+    // caption clears a CAP_FADE before that point and the scene advances AT it, so
+    // the two can never drift apart. A clip early-advances off its own clock (in
+    // armEarlyAdvance); a still off the timer below; both read the same value.
+    var v = SLIDES[i].video ? nodes[i].querySelector('video') : null;
+    var hold = sceneHoldMs(i, v && v.duration);
+    showSlide(i, (isFinite(hold) && hold>0) ? hold : undefined);
     if(i>=1 && i<=MONTAGE_LAST && !SLIDES[i].video){
-      stillTimer = setTimeout(function(){ advanceMontage(i); }, STILL_HOLD);
+      stillTimer = setTimeout(function(){ advanceMontage(i); }, sceneHoldMs(i));
     } else if(i>=1 && i<MONTAGE_LAST && SLIDES[i].video){
-      armEarlyAdvance(i, nodes[i].querySelector('video'));
+      armEarlyAdvance(i, v);
     }
   }
   function advanceMontage(k){
