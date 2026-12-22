@@ -187,7 +187,7 @@
     <button class="play" id="playBtn">
       <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Play with sound
     </button>
-    <div class="hint">best with the volume up &middot; about a minute and a half</div>
+    <div class="hint">best with the volume up &middot; a little over a minute</div>
   </div>
 
   <div id="end" class="overlay">
@@ -199,14 +199,14 @@
   <div id="fade"></div>
 </div>
 
-<audio id="song" src="merry-christmas-2026.mp3" preload="auto" playsinline></audio>
+<audio id="song" src="tim-melody.mp3" preload="auto" playsinline></audio>
 <audio id="scratch" src="record-scratch.mp3" preload="auto" playsinline></audio>
 
 <script>
 (function(){
   "use strict";
 
-  // Scene order follows Tim's storyboard. cue = seconds into the 99.84s arrangement.
+  // Scene order follows Tim's storyboard. cue = seconds into Tim's ~74s piano melody.
   // fit:"cover" fills the frame (the 16:9 renders); default "contain" letterboxes
   // on a blurred fill (keeps the whole hand-drawn card and the square sketches intact).
   // placeholder:true marks a scene still awaiting Tim's hand drawing.
@@ -223,7 +223,7 @@
     {img:"scene09-diner.mp4",   cap:"The dining room dinner",            cue:76, fit:"cover", video:true},
     {img:"scene-pencil-snowball.mp4", cap:"",                            cue:81, fit:"cover", video:true},
     {img:"scene-rudolph-jimboys.mp4", cap:"Whoa, Rudolph, where you going?", cue:84, fit:"cover", video:true},
-    {img:"scene10-santa.mp4",   cap:"And of course &mdash; Santa",       cue:86, fit:"cover", video:true},
+    {img:"scene10-santa.mp4",   cap:"And of course &mdash; Santa",       cue:61, fit:"cover", video:true},
     {img:"scene11-presents.mp4",cap:"Forget this &mdash; let&rsquo;s open presents!", cue:999, fit:"cover", video:true}
   ];
 
@@ -344,8 +344,8 @@
   // so a moving picture fades out, never a frozen last frame, and no placeholder
   // falls between finished scenes. After the LAST finished scene, a single
   // placeholder card holds (the stretch still to fill) until Santa's cue; then
-  // Santa plays, and the record scratch at 1:29 brings the finale.
-  var SCRATCH_T = 89;                   // the last harp sting ends at 1:29; tunable
+  // Santa plays, and the record scratch at ~1:04 brings the finale.
+  var SCRATCH_T = 64;                   // the harp enters ~1:02; the needle yanks in at ~1:04, over it
   var PRESENTS  = SLIDES.length - 1;    // the "let's open presents!" sign (fired by the scratch)
   var SANTA     = PRESENTS - 1;         // Santa, on the far side of the placeholder
   var MONTAGE_LAST = SANTA - 1;         // last finished scene; the montage runs 1..MONTAGE_LAST
@@ -481,7 +481,7 @@
   }
   function finale(){
     if(finished) return;
-    // a real finale only happens deep in the song (~1:29 in); anything this soon
+    // a real finale only happens deep in the song (~1:04 in); anything this soon
     // after coming up from black is a spurious trigger (an iOS 'ended' around the
     // gesture-unlock seek), which must NOT scratch the record and kill the show
     if(performance.now() - showStartMs < FINALE_FLOOR_MS) return;
